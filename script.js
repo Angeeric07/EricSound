@@ -10,36 +10,44 @@ const searchInput = document.querySelector('.barre_recherche input');
 const volumeSlider = document.querySelector('.player-volume input[type="range"]');
 
 // === 2. VARIABLES D'ÉTAT ===
-let songs = []; // Le tableau commence vide et sera rempli par l'API Deezer
+let songs = [];
 const audioPlayer = new Audio();
 let isPlaying = false;
 let currentSongIndex = 0;
 let currentView = 'recherche'; // 'recherche' ou 'favoris'
-let searchTerm = ''; // Mot-clé tapé dans la barre de recherche
+let searchTerm = '';
 
 // === 3. CHARGEMENT DES MUSIQUES DEEZER (API FETCH) ===
 async function chargerMusiquesDeezer(recherche = 'afrobeats') {
     try {
-        // Proxy CORS pour éviter le blocage de sécurité du navigateur
         const urlAPI = `https://corsproxy.io/?https://api.deezer.com/search?q=${encodeURIComponent(recherche)}`;
         
         const reponse = await fetch(urlAPI);
         const data = await reponse.json();
 
-        // Si l'API retourne des résultats, on transforme les données pour notre application
         if (data.data && data.data.length > 0) {
-            songs = data.data.map(item => ({
-                id: item.id,
-                title: item.title,
-                artist: item.artist.name,
-                cover: item.album.cover_medium,
-                audio: item.preview, // Extrait audio 30s
-                isFavorite: false
-            }));
+            // Filtre pour ne garder que les morceaux avec extrait MP3
+            songs = data.data
+                .filter(item => item.preview) 
+                .map(item => ({
+                    id: item.id,
+                    title: item.title,
+                    artist: item.artist.name,
+                    cover: item.album.cover_medium,
+                    audio: item.preview,
+                    isFavorite: false
+                }));
 
-            // Mise à jour de l'affichage et du lecteur avec le 1er morceau
-            displaySongs(getFilteredSongs());
-            loadSong(songs[0]);
+            if (songs.length > 0) {
+                displaySongs(getFilteredSongs());
+                
+                // Charge le premier morceau uniquement si aucun morceau n'est en cours de lecture
+                if (!isPlaying && !audioPlayer.src) {
+                    loadSong(songs[0]);
+                }
+            } else {
+                songsGrid.innerHTML = '<p style="color: aliceblue; grid-column: 1/-1; text-align: center;">Aucun extrait audio disponible pour cette recherche.</p>';
+            }
         } else {
             songsGrid.innerHTML = '<p style="color: aliceblue; grid-column: 1/-1; text-align: center;">Aucun résultat trouvé sur Deezer.</p>';
         }
@@ -52,7 +60,7 @@ async function chargerMusiquesDeezer(recherche = 'afrobeats') {
 
 // === 4. FONCTIONS DE LECTURE DE MUSIQUE ===
 function loadSong(song) {
-    if (!song) return;
+    if (!song || !song.audio) return;
     playertitle.textContent = song.title;
     playerartist.textContent = song.artist;
     playerimg.src = song.cover;
@@ -83,12 +91,10 @@ function playSongFromGrid(index) {
 
 // === 5. ALGORITHME DE FILTRAGE CENTRAL ===
 function getFilteredSongs() {
-    // 1. Filtre de base selon l'onglet (Tous les sons ou Favoris)
     let baseList = (currentView === 'favoris') 
         ? songs.filter(song => song.isFavorite) 
         : songs;
 
-    // 2. Filtre supplémentaire si du texte est écrit dans la barre
     if (searchTerm.trim() !== '') {
         baseList = baseList.filter(song => 
             song.title.toLowerCase().includes(searchTerm) || 
@@ -132,18 +138,14 @@ function displaySongs(songsToDisplay = getFilteredSongs()) {
     });
 }
 
-// Action sur le bouton cœur (Favoris)
 function toggleFavorite(index) {
     songs[index].isFavorite = !songs[index].isFavorite;
     displaySongs(getFilteredSongs());
 }
 
-// === 7. ÉCOUTEURS D'ÉVÉNEMENTS (HEADER, BARRE DE RECHERCHE, CONTRÔLES) ===
-
-// Bouton Play principal
+// === 7. ÉCOUTEURS D'ÉVÉNEMENTS ===
 mainPlayBtn.addEventListener('click', togglePlay);
 
-// Navigation Header : Onglet Recherche
 if (tabRecherche) {
     tabRecherche.addEventListener('click', () => {
         currentView = 'recherche';
@@ -151,7 +153,6 @@ if (tabRecherche) {
     });
 }
 
-// Navigation Header : Onglet Favoris
 if (tabFavoris) {
     tabFavoris.addEventListener('click', () => {
         currentView = 'favoris';
@@ -159,21 +160,24 @@ if (tabFavoris) {
     });
 }
 
-// Recherche dynamique dans l'API Deezer
 if (searchInput) {
     searchInput.addEventListener('input', (e) => {
         searchTerm = e.target.value.toLowerCase();
         
-        // Si on est dans l'onglet Recherche, on interroge l'API en direct
-        if (currentView === 'recherche' && searchTerm.trim().length > 2) {
-            chargerMusiquesDeezer(searchTerm);
+        if (currentView === 'recherche') {
+            if (searchTerm.trim().length > 2) {
+                chargerMusiquesDeezer(searchTerm);
+            } else if (searchTerm.trim().length === 0) {
+                chargerMusiquesDeezer('afrobeats');
+            } else {
+                displaySongs(getFilteredSongs());
+            }
         } else {
             displaySongs(getFilteredSongs());
         }
     });
 }
 
-// Boutons Précédent / Suivant
 const prevBtn = document.querySelectorAll('.player-controls i')[0];
 const nextBtn = document.querySelectorAll('.player-controls i')[2];
 
@@ -193,7 +197,6 @@ if (prevBtn) {
     });
 }
 
-// Barre de Volume
 if (volumeSlider) {
     volumeSlider.addEventListener('input', (e) => {
         audioPlayer.volume = e.target.value / 100;
@@ -201,5 +204,4 @@ if (volumeSlider) {
 }
 
 // === 8. LANCEMENT INITIAL ===
-// Va chercher les musiques d'ambiance Afrobeats au démarrage de la page
 chargerMusiquesDeezer('afrobeats');
