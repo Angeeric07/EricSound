@@ -14,10 +14,20 @@ let songs = [];
 const audioPlayer = new Audio();
 let isPlaying = false;
 let currentSongIndex = 0;
-let currentView = 'recherche'; // 'recherche' ou 'favoris'
+let currentView = 'recherche';
 let searchTerm = '';
 
-// === 3. CHARGEMENT DES MUSIQUES DEEZER (API FETCH) ===
+// === 3. ÉCOUTEUR D'ERREUR AUDIO GLOBAL ===
+// Intercepte les liens audio bloqués ou indisponibles sur Deezer
+audioPlayer.addEventListener('error', () => {
+    console.warn("Impossible de lire cet extrait audio :", audioPlayer.src);
+    alert("Cet extrait audio n'est pas disponible pour la lecture (droits ou restriction Deezer).");
+    
+    isPlaying = false;
+    mainPlayBtn.classList.replace('fa-circle-pause', 'fa-circle-play');
+});
+
+// === 4. CHARGEMENT DES MUSIQUES DEEZER (API FETCH) ===
 async function chargerMusiquesDeezer(recherche = 'afrobeats') {
     try {
         const urlAPI = `https://corsproxy.io/?https://api.deezer.com/search?q=${encodeURIComponent(recherche)}`;
@@ -26,7 +36,7 @@ async function chargerMusiquesDeezer(recherche = 'afrobeats') {
         const data = await reponse.json();
 
         if (data.data && data.data.length > 0) {
-            // Filtre pour ne garder que les morceaux avec extrait MP3
+            // Filtre les morceaux pour ne garder que ceux possédant un extrait audio
             songs = data.data
                 .filter(item => item.preview) 
                 .map(item => ({
@@ -41,7 +51,7 @@ async function chargerMusiquesDeezer(recherche = 'afrobeats') {
             if (songs.length > 0) {
                 displaySongs(getFilteredSongs());
                 
-                // Charge le premier morceau uniquement si aucun morceau n'est en cours de lecture
+                // Charge la première chanson uniquement si rien ne joue
                 if (!isPlaying && !audioPlayer.src) {
                     loadSong(songs[0]);
                 }
@@ -58,7 +68,7 @@ async function chargerMusiquesDeezer(recherche = 'afrobeats') {
     }
 }
 
-// === 4. FONCTIONS DE LECTURE DE MUSIQUE ===
+// === 5. FONCTIONS DE LECTURE DE MUSIQUE ===
 function loadSong(song) {
     if (!song || !song.audio) return;
     playertitle.textContent = song.title;
@@ -75,21 +85,31 @@ function togglePlay() {
         isPlaying = false;
         mainPlayBtn.classList.replace('fa-circle-pause', 'fa-circle-play');
     } else {
-        audioPlayer.play();
-        isPlaying = true;
-        mainPlayBtn.classList.replace('fa-circle-play', 'fa-circle-pause');
+        audioPlayer.play().then(() => {
+            isPlaying = true;
+            mainPlayBtn.classList.replace('fa-circle-play', 'fa-circle-pause');
+        }).catch(err => {
+            console.error("Erreur de lecture :", err);
+        });
     }
 }
 
 function playSongFromGrid(index) {
     currentSongIndex = index;
     loadSong(songs[index]);
-    audioPlayer.play();
-    isPlaying = true;
-    mainPlayBtn.classList.replace('fa-circle-play', 'fa-circle-pause');
+    
+    // Tente la lecture avec gestion d'échec
+    audioPlayer.play().then(() => {
+        isPlaying = true;
+        mainPlayBtn.classList.replace('fa-circle-play', 'fa-circle-pause');
+    }).catch(err => {
+        console.error("Lecture impossible :", err);
+        isPlaying = false;
+        mainPlayBtn.classList.replace('fa-circle-pause', 'fa-circle-play');
+    });
 }
 
-// === 5. ALGORITHME DE FILTRAGE CENTRAL ===
+// === 6. ALGORITHME DE FILTRAGE CENTRAL ===
 function getFilteredSongs() {
     let baseList = (currentView === 'favoris') 
         ? songs.filter(song => song.isFavorite) 
@@ -105,7 +125,7 @@ function getFilteredSongs() {
     return baseList;
 }
 
-// === 6. AFFICHAGE DES CARTES ET FAVORIS ===
+// === 7. AFFICHAGE DES CARTES ET FAVORIS ===
 function displaySongs(songsToDisplay = getFilteredSongs()) {
     songsGrid.innerHTML = '';
 
@@ -143,7 +163,7 @@ function toggleFavorite(index) {
     displaySongs(getFilteredSongs());
 }
 
-// === 7. ÉCOUTEURS D'ÉVÉNEMENTS ===
+// === 8. ÉCOUTEURS D'ÉVÉNEMENTS ===
 mainPlayBtn.addEventListener('click', togglePlay);
 
 if (tabRecherche) {
@@ -203,5 +223,5 @@ if (volumeSlider) {
     });
 }
 
-// === 8. LANCEMENT INITIAL ===
+// === 9. LANCEMENT INITIAL ===
 chargerMusiquesDeezer('afrobeats');
