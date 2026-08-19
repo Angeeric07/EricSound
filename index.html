@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <title>EricSound</title>
+</head>
+<body>
+    <header>
+        <div class="titre">
+            <H4>EricSound</H4>
+        </div>
+        <div class="recherche">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>Recherche Music</span>
+        </div>
+        <div class="favoris">
+           <i class="fa-solid fa-heart"></i>
+           <span>Mes favoris</span>
+        </div>
+    </header>
+    <main>
+        <section class="barre_recherche">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" placeholder="Rechercher artiste, album, titre...">
+        </section>
+ <section class="card-gal" id="songs-grid">
+
+    <!-- Carte 1 -->
+    <article class="card">
+        <div class="image">
+            <img src="https://picsum.photos/300/300?random=1" alt="Pochette d'album">
+        </div>
+        <div class="info-son">
+            <h3 class="titre-son">Last Last</h3>
+            <p class="artiste">Burna Boy</p>
+        </div>
+        <div class="icone">
+            <i class="fa-solid fa-play btn-play"></i>
+            <i class="fa-regular fa-heart btn-favori"></i>
+        </div>
+    </article>
+
+    <!-- Carte 2 -->
+    <article class="card">
+        <div class="image">
+            <img src="https://picsum.photos/300/300?random=2" alt="Pochette d'album">
+        </div>
+        <div class="info-son">
+            <h3 class="titre-son">Calm Down</h3>
+            <p class="artiste">Rema</p>
+        </div>
+        <div class="icone">
+            <i class="fa-solid fa-play btn-play"></i>
+            <i class="fa-regular fa-heart btn-favori"></i>
+        </div>
+    </article>
+
+    <!-- Carte 3 -->
+    <article class="card">
+        <div class="image">
+            <img src="https://picsum.photos/300/300?random=3" alt="Pochette d'album">
+        </div>
+        <div class="info-son">
+            <h3 class="titre-son">Lonely At The Top</h3>
+            <p class="artiste">Asake</p>
+        </div>
+        <div class="icone">
+            <i class="fa-solid fa-play btn-play"></i>
+            <i class="fa-regular fa-heart btn-favori"></i>
+        </div>
+    </article>
+    <!-- Carte 4 -->
+    <article class="card">
+        <div class="image">
+            <img src="https://picsum.photos/300/300?random=4" alt="Pochette d'album">
+        </div>
+        <div class="info-son">
+            <h3 class="titre-son">Cough (Odo)</h3>
+            <p class="artiste">Kizz Daniel</p>
+        </div>
+        <div class="icone">
+            <i class="fa-solid fa-play btn-play"></i>
+            <i class="fa-regular fa-heart btn-favori"></i>
+        </div>
+    </article>
+</section>
+    </main>
+    <!-- LECTEUR AUDIO FIXE EN BAS -->
+<div class="player-bar">
+    <div class="player-track">
+        <img src="https://picsum.photos/300/300?random=1" alt="Pochette" id="player-img">
+        <div class="player-info">
+            <h4 id="player-title">Last Last</h4>
+            <p id="player-artist">Burna Boy</p>
+        </div>
+    </div>
+
+    <div class="player-controls">
+        <i class="fa-solid fa-backward-step" id="prev-btn"></i>
+        <i class="fa-solid fa-circle-play" id="main-play-btn"></i>
+        <i class="fa-solid fa-forward-step" id="next-btn"></i>
+    </div>
+
+    <div class="player-volume">
+        <i class="fa-solid fa-volume-high"></i>
+        <input type="range" min="0" max="100" value="80">
+    </div>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
