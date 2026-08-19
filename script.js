@@ -18,25 +18,26 @@ let currentView = 'recherche';
 let searchTerm = '';
 
 // === 3. ÉCOUTEUR D'ERREUR AUDIO GLOBAL ===
-// Intercepte les liens audio bloqués ou indisponibles sur Deezer
 audioPlayer.addEventListener('error', () => {
     console.warn("Impossible de lire cet extrait audio :", audioPlayer.src);
-    alert("Cet extrait audio n'est pas disponible pour la lecture (droits ou restriction Deezer).");
+    alert("Cet extrait audio n'est pas disponible pour la lecture.");
     
     isPlaying = false;
     mainPlayBtn.classList.replace('fa-circle-pause', 'fa-circle-play');
 });
 
-// === 4. CHARGEMENT DES MUSIQUES DEEZER (API FETCH) ===
+// === 4. CHARGEMENT DES MUSIQUES DEEZER ===
 async function chargerMusiquesDeezer(recherche = 'afrobeats') {
     try {
+        // Utilisation du proxy le plus rapide et stable pour le JSON
         const urlAPI = `https://corsproxy.io/?https://api.deezer.com/search?q=${encodeURIComponent(recherche)}`;
         
         const reponse = await fetch(urlAPI);
+        if (!reponse.ok) throw new Error("Erreur réseau");
+        
         const data = await reponse.json();
 
         if (data.data && data.data.length > 0) {
-            // Filtre les morceaux pour ne garder que ceux possédant un extrait audio
             songs = data.data
                 .filter(item => item.preview) 
                 .map(item => ({
@@ -44,6 +45,7 @@ async function chargerMusiquesDeezer(recherche = 'afrobeats') {
                     title: item.title,
                     artist: item.artist.name,
                     cover: item.album.cover_medium,
+                    // Utilisation directe du lien preview Deezer (déjà compatible HTML5 Audio)
                     audio: item.preview,
                     isFavorite: false
                 }));
@@ -51,8 +53,7 @@ async function chargerMusiquesDeezer(recherche = 'afrobeats') {
             if (songs.length > 0) {
                 displaySongs(getFilteredSongs());
                 
-                // Charge la première chanson uniquement si rien ne joue
-                if (!isPlaying && !audioPlayer.src) {
+                if (!audioPlayer.src) {
                     loadSong(songs[0]);
                 }
             } else {
@@ -63,8 +64,8 @@ async function chargerMusiquesDeezer(recherche = 'afrobeats') {
         }
 
     } catch (erreur) {
-        console.error("Erreur lors de la récupération des données :", erreur);
-        songsGrid.innerHTML = '<p style="color: aliceblue; grid-column: 1/-1; text-align: center;">Erreur de connexion au serveur.</p>';
+        console.error("Erreur API :", erreur);
+        songsGrid.innerHTML = '<p style="color: aliceblue; grid-column: 1/-1; text-align: center;">Erreur de connexion au serveur. Veuillez rafraîchir la page.</p>';
     }
 }
 
@@ -90,6 +91,8 @@ function togglePlay() {
             mainPlayBtn.classList.replace('fa-circle-play', 'fa-circle-pause');
         }).catch(err => {
             console.error("Erreur de lecture :", err);
+            isPlaying = false;
+            mainPlayBtn.classList.replace('fa-circle-pause', 'fa-circle-play');
         });
     }
 }
@@ -98,7 +101,6 @@ function playSongFromGrid(index) {
     currentSongIndex = index;
     loadSong(songs[index]);
     
-    // Tente la lecture avec gestion d'échec
     audioPlayer.play().then(() => {
         isPlaying = true;
         mainPlayBtn.classList.replace('fa-circle-play', 'fa-circle-pause');
